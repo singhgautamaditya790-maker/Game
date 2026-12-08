@@ -1,20 +1,26 @@
 name: Build Android APK
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with:
+          node-version: 20
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: 17
       - run: npm install
+      - name: Prepare web files
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          cp three.min.js www/three.min.js
       - run: npx cap add android
-      - name: Landscape + fullscreen
+      - name: Landscape and fullscreen
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<activity#<activity android:screenOrientation="sensorLandscape"#' $M
@@ -23,7 +29,7 @@ jobs:
       - run: npx cap sync android
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
-      - name: Build release bundle (unsigned, for Play Console signing)
+      - name: Build release bundle
         run: cd android && ./gradlew bundleRelease
       - uses: actions/upload-artifact@v4
         with:
